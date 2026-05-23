@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>고급 일본어 마스터 퀴즈</title>
+    <style>
+        body { font-family: 'Pretendard', sans-serif; display: flex; justify-content: center; padding: 20px; background-color: #f0f2f5; }
+        .container { width: 100%; max-width: 600px; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .progress { color: #888; font-weight: bold; }
+        #timer { color: #e74c3c; font-weight: bold; font-size: 1.2rem; }
+        .word { font-size: 3.5rem; font-weight: 800; text-align: center; margin: 10px 0; color: #1a1a1a; }
+        .reading { font-size: 1.3rem; color: #555; text-align: center; margin-bottom: 25px; display: none; }
+        button { display: block; width: 100%; margin: 12px 0; padding: 18px; font-size: 1rem; cursor: pointer; border: 2px solid #e1e4e8; border-radius: 12px; background: white; transition: 0.3s; text-align: left; }
+        button:hover { border-color: #3498db; background: #f7fbff; }
+        #explanation { margin-top: 25px; padding: 20px; background: #fff8e1; border-radius: 12px; display: none; line-height: 1.6; border-left: 5px solid #ffca28; }
+        #next-btn { display:none; background:#2c3e50; color:white; font-weight: bold; width: 100%; padding: 18px; border-radius: 12px; border: none; cursor: pointer; margin-top: 20px; }
+        @media (prefers-color-scheme: dark) {
+    body { background-color: #121212 !important; }
+    .container { background-color: #1e1e1e !important; box-shadow: none !important; }
+    .word { color: #e0e0e0 !important; }
+    .reading { color: #b0b0b0 !important; }
+    button { background-color: #2d2d2d !important; color: #ffffff !important; border-color: #444 !important; }
+    button:hover { background-color: #3d3d3d !important; border-color: #555 !important; }
+    #explanation { background-color: #2c2718 !important; color: #e0e0e0 !important; border-left-color: #ffca28 !important; }
+    #next-btn { background-color: #34495e !important; }
+}
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div id="progress" class="progress"></div>
+        <div id="timer">5초</div>
+    </div>
+    <div id="word" class="word"></div>
+    <div id="reading" class="reading"></div>
+    <div id="options"></div>
+    <div id="explanation"></div>
+    <button id="next-btn">다음 문제로 넘어가기</button>
+</div>
+
+<script>
+    const quizData = [
+        { word: "姑息", reading: "こそく", correct: "당장의 편안함만을 꾀하는 임시방편", wrong: ["매우 비겁하고 치사한 행동", "남의 공을 가로채는 행위", "교활하고 영악한 꾀를 씀"], explanation: "본래 '일단 숨을 돌림'이라는 뜻." },
+        { word: "割愛", reading: "かつあい", correct: "아깝지만 과감히 생략하는 일", wrong: ["사랑을 나누어 주는 행위", "날카롭게 비판하는 모습", "물건을 잘게 쪼개는 방식"], explanation: "아깝지만 생략하거나 버린다는 뜻." },
+        { word: "煮詰まる", reading: "につまる", correct: "논의가 충분히 되어 결론에 다다름", wrong: ["회의가 더 이상 진행되지 않음", "음식이 타서 맛이 없게 됨", "화가 머리끝까지 치밀어 오름"], explanation: "충분한 논의로 결론에 가까워짐." },
+        { word: "役不足", reading: "やくぶそく", correct: "실력에 비해 직책이 너무 낮음", wrong: ["자신의 능력 자체가 부족함", "함께 할 사람이 매우 부족함", "주어진 역할을 다하지 못함"], explanation: "능력보다 직책이 가벼워 불만족함." },
+        { word: "憮然", reading: "ぶぜん", correct: "실망하여 어찌할 바를 모름", wrong: ["매우 기뻐서 어쩔 줄 모름", "화가 나서 몸을 떨고 있음", "무관심하여 반응이 없는 모습"], explanation: "실망하거나 놀라 멍한 상태." },
+        { word: "喧伝", reading: "けんでん", correct: "세상에 널리 떠들썩하게 알림", wrong: ["조용히 단둘이서만 알림", "싸움을 멈추도록 중재함", "글을 써서 남몰래 보관함"], explanation: "널리 알려지도록 선전함." },
+        { word: "忖度", reading: "そんたく", correct: "상대방의 마음을 미루어 헤아림", wrong: ["상대방을 철저히 무시하는 태도", "상대방을 공개적으로 비판함", "상대에게 자신의 의견을 강요"], explanation: "상대의 의중을 짐작한다는 뜻." },
+        { word: "杜撰", reading: "ずさん", correct: "일처리가 엉성하고 조잡함", wrong: ["매우 정교하고 세밀하게 작성됨", "예술적이고 창의적인 감각임", "매우 빠르고 신속하게 처리됨"], explanation: "일처리가 허술하다는 뜻." },
+        { word: "払拭", reading: "ふっしょく", correct: "낡은 생각이나 인상을 지워냄", wrong: ["붓으로 예쁜 그림을 그림", "상대방을 더럽히는 언행함", "과거의 기억을 영원히 보관함"], explanation: "나쁜 생각 등을 씻어냄." },
+        { word: "拮抗", reading: "きっこう", correct: "양쪽의 힘이 비슷하게 맞섬", wrong: ["서로에게 큰 도움을 주는 관계", "한쪽이 일방적으로 압도함", "서로 단단하게 결합되어 있음"], explanation: "힘이 비슷하여 승부가 안 남." },
+        { word: "牽制", reading: "けんせい", correct: "상대의 행동을 제약하고 막음", wrong: ["멀리 있는 사람을 불러들임", "상대방과 거리를 멀리 두는 것", "자신의 세력을 확장하는 행위"], explanation: "상대의 행동을 감시하고 제약함." },
+        { word: "蹂躙", reading: "じゅうりん", correct: "남의 권리를 무력으로 짓밟음", wrong: ["어려운 이웃을 따뜻하게 도움", "상대방의 의견을 존중해줌", "다른 사람을 똑같이 따라함"], explanation: "무력으로 영역을 침해함." },
+        { word: "耽溺", reading: "たんでき", correct: "한 가지 일에 깊이 빠져 지냄", wrong: ["아무것도 안 하고 게으름 피움", "어려움을 끈기 있게 극복함", "물가에서 놀며 시간을 보냄"], explanation: "깊이 몰두하여 정신을 못 차림." },
+        { word: "膾炙", reading: "かいしゃ", correct: "많은 사람의 입에 오르내림", wrong: ["정성스럽게 요리를 만드는 것", "음식을 불에 태워 먹는 행위", "귀한 술을 정성껏 대접하는 것"], explanation: "사람들에게 널리 알려짐." },
+        { word: "罷免", reading: "ひめん", correct: "직책에서 강제로 물러나게 함", wrong: ["중요한 업무를 승진시켜 줌", "지친 직원에게 휴가를 보내줌", "수고한 직원을 크게 칭찬함"], explanation: "직위에서 해임함." },
+        { word: "謬論", reading: "びゅうろん", correct: "이치에 맞지 않는 잘못된 논리", wrong: ["상대를 압도하는 날카로운 비판", "매우 창의적인 새로운 생각", "읽기 좋은 길고 멋진 문장"], explanation: "잘못된 주장이라는 뜻." },
+        { word: "曖昧", reading: "あいまい", correct: "태도나 의사가 불분명함", wrong: ["누가 봐도 매우 명확한 사실", "자신감 넘치는 굳건한 의지", "거짓 없는 정직하고 바른 마음"], explanation: "경계가 불분명함." },
+        { word: "巧妙", reading: "こうみょう", correct: "기술이나 솜씨가 매우 뛰어남", wrong: ["매우 서툴고 어색한 솜씨임", "단순하고 아무런 기교가 없음", "진행 속도가 매우 느린 상태"], explanation: "기교가 훌륭하다는 뜻." },
+        { word: "看過", reading: "かんか", correct: "보고도 모르는 척 그냥 지나침", wrong: ["문제를 주의 깊게 관찰하는 것", "꼼꼼하게 서류를 검토하는 행위", "즉시 문제를 해결하고 대처함"], explanation: "보고도 넘어간다는 뜻." },
+        { word: "不朽", reading: "ふきゅう", correct: "시간이 흘러도 변하지 않음", wrong: ["빠른 시간 안에 사라져 버림", "매우 약해서 쉽게 부서지는 것", "불길한 일이 계속해서 일어남"], explanation: "썩지 않고 영원하다는 뜻." },
+        { word: "閑静", reading: "かんせい", correct: "조용하고 한적한 분위기임", wrong: ["사람이 많아 매우 시끄러운 상태", "복잡하고 정신없는 도시의 모습", "활기차고 에너지가 넘치는 현장"], explanation: "조용하고 평화롭다는 뜻." },
+        { word: "執拗", reading: "しつよう", correct: "고집이 세고 매우 끈질김", wrong: ["쉽게 상황을 포기하는 태도", "마음이 넓고 매우 너그러움", "매우 신중하고 조심스러운 성격"], explanation: "끈질기게 매달린다는 뜻." },
+        { word: "疎遠", reading: "そえん", correct: "관계가 멀어져 가깝지 않음", wrong: ["서로 매우 친밀하게 지내는 관계", "자주 만나서 정이 많이 든 상태", "물리적으로 매우 가까이 있음"], explanation: "관계가 소홀하다는 뜻." },
+        { word: "閑散", reading: "かんさん", correct: "사람이 없고 한가한 상태임", wrong: ["매우 바쁘게 움직이는 상태", "떠들썩하게 축제가 열리는 모습", "사람들이 몰려 혼잡한 상황"], explanation: "사람이 없고 조용하다는 뜻." },
+        { word: "奇特", reading: "きどく", correct: "마음씨가 아주 착하고 훌륭함", wrong: ["보통 사람과 달리 이상한 행동", "매우 나쁘고 못된 마음가짐", "남을 속이려는 얄팍한 생각"], explanation: "기특하다는 뜻." },
+        { word: "脆弱", reading: "ぜいじゃく", correct: "무르고 약해지기 쉬운 상태", wrong: ["매우 단단하고 강한 방어력", "부서지지 않는 튼튼한 구조", "오랫동안 유지되는 건강함"], explanation: "약하다는 뜻." },
+        { word: "蔓延", reading: "まんえん", correct: "나쁜 병이 널리 퍼져 나감", wrong: ["좋은 소식이 빠르게 전해짐", "건강을 회복하여 활기가 돎", "모든 일이 차분하게 정리됨"], explanation: "나쁜 것이 퍼진다는 뜻." },
+        { word: "暗黙", reading: "あんもく", correct: "말없이 마음으로 통하는 상태", wrong: ["큰 소리로 분명하게 말함", "글로 적어 상세히 설명함", "자신의 생각을 강하게 주장함"], explanation: "말이 없다는 뜻." },
+        { word: "闊達", reading: "かったつ", correct: "마음이 넓고 활달한 성격임", wrong: ["매우 소심하고 겁이 많은 성격", "화가 많고 매사에 예민한 태도", "바쁜 일상에 지쳐 있는 상태"], explanation: "시원시원한 성격." },
+        { word: "謹厳", reading: "きんげん", correct: "태도가 매우 삼가고 엄격함", wrong: ["아무런 격식 없는 장난스러움", "매우 느슨하고 풀어져 있는 태도", "지나치게 가볍고 경솔한 행동"], explanation: "진지하다는 뜻." },
+        { word: "卑近", reading: "ひきん", correct: "매우 평이하여 이해하기 쉬움", wrong: ["깊은 학문이 필요하여 어려움", "매우 고귀하고 멀리 있는 느낌", "이해하기 힘든 전문적인 분야"], explanation: "평이하다는 뜻." },
+        { word: "鬱屈", reading: "うっくつ", correct: "마음이 답답하고 펴지지 않음", wrong: ["매우 시원하고 쾌활한 기분", "어디든 갈 수 있는 자유로움", "세상을 다 가진듯한 뿌듯함"], explanation: "감정이 쌓여 답답함." },
+        { word: "顕著", reading: "けんちょ", correct: "드러나게 뚜렷한 상태임", wrong: ["매우 은밀하여 잘 안 보임", "보통과 비슷하여 평범한 수준", "무언가 부족하여 모호한 모습"], explanation: "뚜렷하다는 뜻." },
+        { word: "峻別", reading: "しゅんべつ", correct: "엄격하게 구별하여 나누는 것", wrong: ["대충 섞어서 혼란스럽게 함", "기준 없이 아무렇게나 분류함", "상관없이 모두 하나로 뭉침"], explanation: "엄격히 구별함." },
+        { word: "陶酔", reading: "とうすい", correct: "마음이 완전히 사로잡힌 상태", wrong: ["현실을 냉정하게 인식하는 것", "아무런 감흥이 없는 무미건조", "상황을 분석하느라 바쁜 모습"], explanation: "황홀경에 빠짐." },
+        { word: "過多", reading: "かた", correct: "기준보다 양이 매우 많음", wrong: ["기준보다 매우 부족한 상태", "적절하게 조절되어 안정됨", "거의 없는 텅 빈 상태임"], explanation: "많다는 뜻." },
+        { word: "不穏", reading: "ふおん", correct: "분위기가 불안하고 위험함", wrong: ["매우 평화롭고 안정된 모습", "모두가 행복해하는 즐거운 때", "질서가 잘 잡혀 있는 상태"], explanation: "분위기가 좋지 않음." },
+        { word: "皆無", reading: "かいむ", correct: "전혀 없고 하나도 없음", wrong: ["매우 풍족하여 많이 있음", "일부가 남아 있는 상태임", "거의 다 준비가 되어 있음"], explanation: "전혀 없음." },
+        { word: "皆既", reading: "かいき", correct: "모두가 완전히 사라진 상태", wrong: ["전부 다 새롭게 나타나는 것", "점점 차오르는 진행 단계임", "밝게 빛나고 있는 모습임"], explanation: "완전한 상태." },
+        { word: "一括", reading: "いっかつ", correct: "모든 것을 하나로 묶어 처리함", wrong: ["하나하나씩 따로 분류하여 씸", "정교하게 나누어 관리하는 것", "순서대로 차근차근 다루는 것"], explanation: "통틀어 처리함." },
+        { word: "一掃", reading: "いっそう", correct: "모두 쓸어내어 깨끗이 없앰", wrong: ["하나씩 차례대로 모으는 것", "다시 정성껏 쌓아 올리는 것", "중요한 것만 골라 남기는 것"], explanation: "말끔히 없앰." },
+        { word: "一転", reading: "いってん", correct: "상황이 완전히 바뀌어버림", wrong: ["한 곳에서 머무르며 기다림", "조금씩 천천히 변화하는 것", "정해진 규칙대로 진행되는 것"], explanation: "확 바뀜." },
+        { word: "一環", reading: "いっかん", correct: "전체 과정 중 하나의 단계", wrong: ["전체를 아우르는 큰 범위", "어느 것에도 속하지 않는 것", "연결되지 않고 단절된 관계"], explanation: "전체 중 일부." },
+        { word: "一任", reading: "いにん", correct: "모든 권한을 맡겨버리는 것", wrong: ["자신의 의견을 끝까지 고집함", "상대방의 의견을 거절하는 것", "중요한 일만 골라 직접 처리함"], explanation: "전부 맡김." },
+        { word: "一読", reading: "いちどく", correct: "한 번 훑어보며 읽는 행위", wrong: ["처음부터 끝까지 외우는 것", "자세하게 분석하며 공부함", "책을 펴두고 생각에 잠김"], explanation: "한 번 읽음." },
+        { word: "一躍", reading: "いちやく", correct: "단번에 높은 위치로 오름", wrong: ["천천히 단계를 밟아 올라감", "제자리에서 맴돌며 정체됨", "오히려 뒤로 밀려나는 상황"], explanation: "단번에 도약." },
+        { word: "一目", reading: "いちもく", correct: "한 번 보고 전체를 파악함", wrong: ["오랫동안 관찰하며 조사함", "부분을 나누어 상세히 분석", "아무런 관심 없이 지나침"], explanation: "한 번 봄." },
+        { word: "一期", reading: "いちご", correct: "일생 동안의 전체 기간", wrong: ["하루 동안의 짧은 시간", "계절이 바뀌는 정도의 틈", "매우 긴 세월의 일부임"], explanation: "평생." },
+        { word: "一律", reading: "いちりつ", correct: "모두 똑같이 적용되는 규칙", wrong: ["개별적으로 다르게 나누는 것", "상황에 맞춰 변화를 주는 것", "정해진 것 없이 마음대로 함"], explanation: "모두 동일함." },
+        { word: "一連", reading: "いちれん", correct: "관련된 일들이 이어져 있음", wrong: ["독립적으로 떨어진 사건들", "아무런 상관이 없는 상태", "순서가 뒤죽박죽 섞인 모양"], explanation: "계속된 흐름." },
+        { word: "懸念", reading: "けねん", correct: "마음에 걸려 걱정하는 상태", wrong: ["아무런 걱정 없이 안심함", "오히려 기대감을 가지고 봄", "자신만만하게 확신하는 것"], explanation: "걱정됨." },
+        { word: "誘致", reading: "ゆうち", correct: "행사 등을 이쪽으로 불러옴", wrong: ["가지 못하게 길을 막는 것", "있는 것을 밖으로 내보냄", "거절하여 오지 못하게 함"], explanation: "불러들임." },
+        { word: "蹂躙", reading: "じゅうりん", correct: "남의 권리를 짓밟는 행위", wrong: ["타인을 공손하게 대우함", "자신의 이익을 양보하는 것", "상대와 협력하여 나아감"], explanation: "짓밟음." },
+        { word: "頻繁", reading: "ひんぱん", correct: "자주 일어나는 빈도임", wrong: ["거의 일어나지 않는 드묾", "일정한 간격으로 천천히", "아주 오랜 기간의 한 번"], explanation: "자주 있음." },
+        { word: "蹂躙", reading: "じゅうりん", correct: "남의 영역을 침해하여 밟음", wrong: ["자신의 것을 아낌없이 줌", "상대방을 정중히 맞이함", "길을 터주고 배려하는 것"], explanation: "침해함." },
+        { word: "暫定", reading: "ざんてい", correct: "임시로 정해둔 결정 상태", wrong: ["영구적으로 확정된 결론", "아직 아무것도 정해지지 않음", "신중하게 끝까지 고려한 것"], explanation: "임시적임." },
+        { word: "先導", reading: "せんどう", correct: "앞장서서 무리를 이끄는 것", wrong: ["맨 뒤에서 묵묵히 따르는 것", "주변과 보조를 맞추어 걷기", "자신의 길만 고집하며 가기"], explanation: "앞장섬." },
+        { word: "排他", reading: "はいた", correct: "남을 밀어내고 배척하는 것", wrong: ["남을 환영하고 받아들이기", "모두와 어우러지는 모습", "자신을 낮추고 양보하는 것"], explanation: "밀어냄." },
+        { word: "要請", reading: "ようせい", correct: "상대에게 부탁하고 요청함", wrong: ["상대의 부탁을 거절하는 것", "자신의 의사만 주장하는 것", "아무런 요구 없이 지켜봄"], explanation: "요청함." },
+        { word: "補完", reading: "ほかん", correct: "모자란 점을 채워 보충함", wrong: ["이미 충분한 것을 덜어내기", "있는 그대로를 고집하는 것", "더욱 부족하게 만드는 행위"], explanation: "채워 넣음." },
+        { word: "沈静", reading: "ちんせい", correct: "소동이 가라앉고 고요해짐", wrong: ["분위기가 더욱 뜨거워짐", "소란이 계속해서 일어나는", "점점 더 복잡해지는 상황"], explanation: "가라앉음." },
+        { word: "掌握", reading: "しょうあく", correct: "자신의 손아귀에 넣고 지배", wrong: ["통제할 수 없이 놓쳐버림", "상대에게 모두 맡겨버리기", "자유롭게 내버려 두는 모양"], explanation: "쥐고 있음." },
+        { word: "急騰", reading: "きゅうとう", correct: "가격이 갑자기 치솟는 것", wrong: ["가격이 서서히 떨어지는 것", "일정한 가격을 유지하는 것", "가치를 잃고 사라지는 것"], explanation: "급격히 오름." },
+        { word: "急落", reading: "きゅうらく", correct: "가격이 순식간에 떨어짐", wrong: ["조금씩 안정적으로 오름", "오랫동안 비싸게 유지됨", "가치가 점점 더 올라가는"], explanation: "급격히 내림." },
+        { word: "激減", reading: "げきげん", correct: "매우 많이 줄어든 상태임", wrong: ["조금씩 늘어나는 추세임", "오랫동안 유지되는 모습", "변함없이 그대로인 상태"], explanation: "크게 줌." },
+        { word: "激増", reading: "げきぞう", correct: "매우 많이 늘어난 상태임", wrong: ["점차 사라지고 없어지는", "꾸준히 줄어드는 모습임", "거의 변화가 없는 상태임"], explanation: "크게 늚." },
+        { word: "懸賞", reading: "けんしょう", correct: "상을 걸고 널리 모집함", wrong: ["상을 주지 않고 거부하는", "비밀리에 혼자만 아는 것", "벌을 주기 위해 찾는 것"], explanation: "상을 검." },
+        { word: "貢献", reading: "こうけん", correct: "힘을 보태어 도움을 주는", wrong: ["자기 이익만 챙기는 태도", "오히려 방해를 하는 행위", "자신의 힘을 숨기는 행동"], explanation: "도움됨." },
+        { word: "行使", reading: "こうし", correct: "권리 등을 실제로 쓰는 것", wrong: ["권리를 포기하고 버리는", "아무것도 하지 않고 쉬는", "권리를 숨기고 안 쓰는"], explanation: "실제로 씀." },
+        { word: "巧妙", reading: "こうみょう", correct: "매우 재주가 좋고 영리함", wrong: ["재주 없이 어설픈 상태임", "지나치게 솔직한 모습임", "특별한 기교가 없는 모습"], explanation: "재주가 뛰어남." }
+    ];
+    
+    let currentIdx = 0, score = 0, correctAnswer = "", timer, timeLeft = 5;
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    shuffle(quizData);
+
+    function speak(text) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'ja-JP';
+        utterance.rate = 0.9;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // 타이머 시작 함수
+    function startTimer() {
+        timeLeft = 5;
+        document.getElementById('timer').innerText = `${timeLeft}초`;
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = `${timeLeft}초`;
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                checkAnswer(null); // 시간 초과 시 null을 보내 오답 처리
+            }
+        }, 1000);
+    }
+
+   // 1. 퀴즈 로드 함수 (버튼 생성 및 비활성화 처리)
+    function loadQuiz() {
+        if (currentIdx >= quizData.length) {
+            alert(`퀴즈 종료! 총 ${quizData.length}문제 중 ${score}문제를 맞히셨습니다.`);
+            score = 0; 
+            shuffle(quizData); 
+            currentIdx = 0;
+        }
+
+        document.getElementById('progress').innerText = `문제 ${currentIdx + 1} / ${quizData.length}`;
+        const q = quizData[currentIdx];
+        document.getElementById('word').innerText = q.word;
+        document.getElementById('reading').innerText = `[${q.reading}]`;
+        document.getElementById('reading').style.display = 'none';
+        document.getElementById('explanation').style.display = 'none';
+        document.getElementById('next-btn').style.display = 'none';
+        
+        const allOptions = shuffle([...q.wrong, q.correct]);
+        correctAnswer = q.correct;
+        
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        
+        allOptions.forEach((opt) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => { 
+                // 버튼 클릭 시 모든 버튼 비활성화 (중복 클릭 방지)
+                const allBtns = optionsDiv.querySelectorAll('button');
+                allBtns.forEach(b => b.disabled = true);
+                
+                clearInterval(timer); 
+                checkAnswer(opt); 
+            };
+            optionsDiv.appendChild(btn);
+        });
+
+        startTimer();
+    }
+
+    // 2. 타이머 함수 (시간 초과 시에도 버튼 비활성화)
+    function startTimer() {
+        timeLeft = 5;
+        document.getElementById('timer').innerText = `${timeLeft}초`;
+        timer = setInterval(() => {
+            timeLeft--;
+            document.getElementById('timer').innerText = `${timeLeft}초`;
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                // 시간 초과 시 모든 버튼 비활성화
+                const buttons = document.querySelectorAll('#options button');
+                buttons.forEach(btn => btn.disabled = true);
+                
+                checkAnswer(null); 
+            }
+        }, 1000);
+    }
+
+    // 3. 정답 확인 함수
+    function checkAnswer(selected) {
+        clearInterval(timer); 
+        const q = quizData[currentIdx];
+        document.getElementById('reading').style.display = 'block';
+        document.getElementById('explanation').style.display = 'block';
+        speak(q.word);
+
+        if(selected === correctAnswer) {
+            score++;
+            document.getElementById('explanation').innerHTML = `<strong>정답입니다!</strong><br>${q.explanation}`;
+        } else {
+            const message = selected === null ? "시간 초과입니다!" : "오답입니다.";
+            document.getElementById('explanation').innerHTML = `<strong>${message}</strong><br>정답: <strong>'${correctAnswer}'</strong><br>${q.explanation}`;
+        }
+        
+        document.getElementById('next-btn').style.display = 'block';
+    }
+
+    // 4. 다음 문제 넘기기 (이벤트 리스너)
+    document.getElementById('next-btn').addEventListener('click', function() {
+        currentIdx++;
+        loadQuiz();
+    });
+
+    // 5. 시작
+    loadQuiz();
+</script>
+</body>
+</html>
